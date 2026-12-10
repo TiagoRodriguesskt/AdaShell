@@ -25,8 +25,9 @@ O **AdaShell** transforma o terminal do Linux numa ferramenta que ajuda enquanto
 - **`fix`** — descobre por que o último comando deu erro e sugere a correção.
 - **`smart`** — um canivete suíço: atualizar o sistema, limpar espaço, ver a saúde do PC, a rede, as portas abertas, atualizar a BIOS, um modo treino e até um jogo.
 - **`smart learn`** — 27 aulas de terminal, uma por vez.
+- **`smart audio`** — baixa o áudio do YouTube em MP3: um trecho de um vídeo ou uma playlist inteira.
 
-A IA roda no **seu próprio computador** (via [Ollama](https://ollama.com)): depois de baixada, nada é enviado para a internet. O AdaShell também funciona **sem IA** — sugestões, buscas, limpeza, saúde, aulas e o jogo não dependem dela.
+A IA roda no **seu próprio computador** (via [Ollama](https://ollama.com)): depois de baixada, nada é enviado para a internet. O AdaShell também funciona **sem IA** — sugestões, buscas, limpeza, saúde, aulas, o áudio e o jogo não dependem dela.
 
 ```
 (quantum) tiago@Warzone:~/AdaLab main *? ⏱ 5s $ ask quais pastas ocupam mais espaço aqui
@@ -49,6 +50,7 @@ Executar? [s/N]
 | 🔒 **Privado** | a IA é local (Ollama). Nada sai do seu computador |
 | 🧰 **Manutenção num comando** | `smart update`, `smart clean`, `smart health`, `smart net`, `smart ports` |
 | 🎓 **Não vicia** | cada `smart` mostra "Por baixo" com o comando Linux equivalente; o `smart pure` treina você para servidores |
+| 🎵 **Áudio em MP3** | `smart audio`: trecho de vídeo (por tempo ou capítulo) ou playlist inteira, 320 kbps, volume padronizado, fade e capa |
 | 🦖 **Diversão** | `smart dino`, um jogo de corrida no terminal com física calibrada pelo jogo do Chrome |
 | 🎨 **Visual AdaOS** | prompt starship, cores esmeralda/bronze/vinho, fonte JetBrains Mono |
 
@@ -56,6 +58,7 @@ Executar? [s/N]
 
 - **Debian 12/13 com Xfce** (funciona em outras distros baseadas em Debian; o essencial é o shell **Fish**).
 - Acesso a `sudo` para instalar os pacotes.
+- Internet na instalação: além dos pacotes do Debian, o instalador baixa o [starship](https://starship.rs), o [yt-dlp](https://github.com/yt-dlp/yt-dlp) (pelo `pipx`) e o [Deno](https://deno.com) (usados pelo `smart audio`).
 - **Opcional:** [Ollama](https://ollama.com) para a IA (`ask`, `explain`, `fix`). Veja abaixo quanto ela pesa antes de instalar.
 
 ## IA local: quanto pesa
@@ -123,6 +126,14 @@ Opções do instalador: `bash instalar.sh --ia` (instala a IA sem perguntar) · 
 | `smart dino` | Jogo de corrida no terminal (`stats`, `reset`) |
 | `smart tips` | Truques do terminal |
 
+### Áudio
+
+| Comando | O que faz |
+| --- | --- |
+| `smart audio` | Áudio do YouTube em MP3: um trecho de vídeo ou a playlist inteira (pergunta passo a passo) |
+| `smart audio <link>` | Já começa com o link |
+| `smart audio history` | Últimos downloads |
+
 ### Atalhos de teclado
 
 | Atalho | O que faz |
@@ -160,13 +171,34 @@ Nada é executado sem a sua confirmação.
 
 Um dinossauro steampunk corre por um mundo de engrenagens. **Espaço** pula, **↓** abaixa, **q** sai. A física do pulo foi calibrada pelas constantes do jogo original do Chrome, e a altura se ajusta ao tamanho da janela. Tem dia e noite, sons (tecla **m**), recorde salvo e pausa. O código (`bin/adaos-dino`) é um bom exemplo de jogo em `curses` para estudar.
 
+## O áudio: `smart audio`
+
+```
+Link do vídeo ou da playlist: https://www.youtube.com/watch?v=...&t=83
+
+  Banda X - Música ao Vivo
+  Banda X  ·  duração 4:00
+Início do trecho [1:23]:
+Fim do trecho [4:00]: 2:45
+Aplicar fade (2 s no começo e no fim)? [S/n]:
+
+✓ Pronto! 1:22 · 3,2 MB
+  /home/tiago/Música/Banda X - Música ao Vivo.mp3
+```
+
+- **Vídeo:** escolha o trecho por tempo (`1:23`, `1:05:30`) ou por capítulo; um link com `&t=83` já sugere o início. Só o trecho é baixado.
+- **Playlist:** cada vídeo vira um MP3 numerado (`01 - Nome.mp3`) numa subpasta com o nome da playlist. Rodar de novo pula o que já foi baixado.
+- **Sempre:** MP3 a 320 kbps, volume padronizado (−14 LUFS), fade, capa, tags e histórico. No fim, mostra os comandos `yt-dlp` e `ffmpeg` que fizeram o trabalho.
+
+Usa o [yt-dlp](https://github.com/yt-dlp/yt-dlp), o [ffmpeg](https://ffmpeg.org) e o [Deno](https://deno.com) (o yt-dlp precisa dele para o YouTube); o `smart update tools` mantém o yt-dlp e o Deno atualizados. Use para conteúdo seu, livre ou que você tem direito de baixar.
+
 ## Desinstalar
 
 ```bash
 bash desfazer.sh
 ```
 
-Remove os arquivos do AdaShell e devolve as configurações que existiam antes. Não remove os pacotes (`fish`, `fzf`, Ollama…); para isso, use o `apt`.
+Remove os arquivos do AdaShell e devolve as configurações que existiam antes. Não remove os pacotes (`fish`, `fzf`, `ffmpeg`, Ollama…); para isso, use o `apt`. O yt-dlp sai com `pipx uninstall yt-dlp` e o Deno com `rm ~/.local/bin/deno`.
 
 ## Para estudar o código
 
@@ -176,13 +208,14 @@ Tudo é **Python puro** (só biblioteca padrão) e scripts de shell:
 | --- | --- |
 | [`bin/adaos-smart`](bin/adaos-smart) | O "cérebro": IA, análise de risco, limpeza, saúde, rede, aulas |
 | [`bin/adaos-dino`](bin/adaos-dino) | O jogo (Python + `curses`) |
+| [`bin/adaos-audio`](bin/adaos-audio) | O `smart audio` (Python + yt-dlp + ffmpeg) |
 | [`fish/`](fish/) | Comandos e atalhos do Fish |
 | [`tema/`](tema/) | Prompt (starship) e cores do terminal |
 | [`instalar.sh`](instalar.sh) / [`desfazer.sh`](desfazer.sh) | Instala e desfaz |
 
 ## Documentação completa
 
-A referência detalhada — cada comando com exemplos, a física do jogo, as fórmulas, solução de problemas e ideias de exercícios — está em **[docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md)**.
+A referência detalhada — cada comando com exemplos, o `smart audio` por dentro, a física do jogo, as fórmulas, solução de problemas e ideias de exercícios — está em **[docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md)**.
 
 Veja também o **[CHANGELOG.md](CHANGELOG.md)**.
 
