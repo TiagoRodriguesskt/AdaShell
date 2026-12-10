@@ -2,7 +2,7 @@
 
 Um terminal no estilo do AdaOS que entende português, explica comandos, corrige erros e sugere enquanto você digita. Roda no Debian 12/13 com Xfce. A IA fica no próprio notebook (Ollama): depois de baixada, nada vai para a internet.
 
-Criado em 13/11/2026 (kit v1); atualizado em 13/11/2026 (kit v3.13, sons de verdade no `smart dino`). Testado com Fish 3.7 e uma IA simulada; o `smart update` foi testado no notebook (Debian 12) em 13/11/2026 e atualizou tudo.
+Criado em 13/11/2026 (kit v1); atualizado em 10/12/2026 (kit v3.14, comando `smart audio`). Testado com Fish 3.7 e uma IA simulada; o `smart update` foi testado no notebook (Debian 12) em 13/11/2026 e atualizou tudo.
 
 ## Cola rápida (para decorar)
 
@@ -47,6 +47,9 @@ Os comandos `smart` mostram no fim uma parte **"Por baixo"**, com os comandos no
 | `smart dino` | **Jogo** de corrida no terminal | |
 | `smart dino stats` | Recorde, partidas, pulos e tempo jogando | |
 | `smart dino reset` | Apaga o recorde | |
+| `smart audio` | **Áudio do YouTube em MP3**: um trecho de vídeo ou a playlist inteira | `smart audio` |
+| `smart audio <link>` | Já começa com o link | `smart audio https://youtu.be/...` |
+| `smart audio history` | Últimos downloads | |
 | `smart update system` / `tools` / `ai` | Atualiza só uma parte | `smart update ai` |
 | `z <nome>` | Pula para uma pasta que você já visitou | `z adalab` |
 | `zi` | Escolhe a pasta numa lista | |
@@ -97,6 +100,7 @@ Alguns comandos do Linux continuam existindo, mas o terminal troca por uma vers�
 | Achar um comando antigo | `history \| grep ...` | **Ctrl+R** |
 | Ir para uma pasta | `cd ~/Estudos/Fisica/Quantica` | `z quantica` |
 | Corrigir um erro | ler a mensagem e pesquisar | `fix` |
+| Baixar um trecho de áudio do YouTube em MP3 | `yt-dlp -f bestaudio --download-sections "*1:23-2:45" <link>` + `ffmpeg -i audio.webm -af ... -b:a 320k musica.mp3` | `smart audio` |
 
 ## Sumário
 
@@ -151,6 +155,10 @@ O terminal não é um programa único: são arquivos de configuração espalhado
 | Pasta / arquivo | O que é |
 | --- | --- |
 | `~/.local/bin/adaos-dino` | O jogo `smart dino` (arquivo separado, para estudar) |
+| `~/.local/bin/adaos-audio` | O `smart audio` (arquivo separado, para estudar) |
+| `~/.local/bin/yt-dlp` | Baixa do YouTube; instalado pelo **pipx** (o programa fica em `~/.local/share/pipx/venvs/yt-dlp/`) |
+| `~/.local/bin/deno` | Roda o JavaScript que o YouTube exige; o yt-dlp usa sozinho |
+| `~/.config/adaos/audio-historico.txt` | Histórico do `smart audio` (data, tipo, trecho, link e arquivo) |
 | `~/.local/bin/adaos-smart` | **O "cérebro"**: programa em Python que conversa com a IA, analisa o risco e sugere correções de digitação |
 | `~/.config/fish/conf.d/adaos-terminal.fish` | Carregado toda vez que o Fish abre: cores, starship, zoxide, apelidos (`ll`, `cat`...) e notificações |
 | `~/.config/fish/functions/ask.fish` | Comando `ask` |
@@ -187,6 +195,8 @@ O terminal não é um programa único: são arquivos de configuração espalhado
 | `/sys/class/dmi/id/` | Tabela DMI: fabricante, modelo e versão da BIOS (o `smart firmware` lê daqui) |
 | `/sys/class/power_supply/` | Carregador e bateria (o `smart firmware` confere antes de gravar a BIOS) |
 | `/usr/sbin/smartctl` | Lê a saúde do SSD/HD (pacote `smartmontools`), usado pelo `smart health --disk` |
+| `/usr/bin/ffmpeg`, `/usr/bin/ffprobe` | Convertem e medem áudio e vídeo (pacote `ffmpeg`), usados pelo `smart audio` |
+| `/usr/bin/pipx` | Instala programas Python, cada um no seu ambiente isolado (usado para o yt-dlp) |
 | `sensors`, `ncdu`, `btop` | Temperaturas (`lm-sensors`), navegador de espaço e monitor do sistema; instalados para você praticar o que o "Por baixo" ensina |
 | `/usr/local/bin/ollama` | Programa da IA local |
 | `/usr/share/ollama/.ollama/models/` | **Onde ficam os modelos baixados** (~2 GB o `qwen2.5-coder:3b`) |
@@ -340,6 +350,7 @@ Executar? [s/N]
 | `smart learn` | Aulas de terminal (ver abaixo) |
 | `smart pure` | Modo treino (ver abaixo) |
 | `smart dino` | Jogo de corrida (ver abaixo) |
+| `smart audio` | Áudio do YouTube em MP3 (ver abaixo) |
 | `smart tips` | Todos os truques |
 | `ask help`, `explain help`, `fix help` | Ajuda de cada comando |
 
@@ -356,7 +367,7 @@ Ele trabalha em **3 partes**, nesta ordem:
 | Parte | Nome | O que atualiza | Como |
 | --- | --- | --- | --- |
 | 1 | `system` | Todos os pacotes do Debian (inclusive Fish, fzf, zoxide, bat...) e os apps Flatpak | `sudo apt update` + `sudo apt upgrade` + `flatpak update` |
-| 2 | `tools` | **starship**, **fastfetch** (se veio do GitHub), **tealdeer** (o programa `tldr`) e seus exemplos, completar com **Tab** do Fish | Compara a versão instalada com a última do GitHub e só reinstala se houver uma mais nova |
+| 2 | `tools` | **starship**, **fastfetch** (se veio do GitHub), **tealdeer** (o programa `tldr`) e seus exemplos, completar com **Tab** do Fish, **yt-dlp** e **Deno** (do `smart audio`) | Compara a versão instalada com a última do GitHub e só reinstala se houver uma mais nova |
 | 3 | `ai` | **Ollama** e o **modelo** configurado | Compara a versão do Ollama com a do GitHub; `ollama pull` no modelo |
 
 No fim aparece um resumo:
@@ -883,6 +894,113 @@ Por dentro (arquivo `~/.local/bin/adaos-dino`, separado do `adaos-smart`):
 
 Ideias para praticar Python: mudar a gravidade para a da Lua (g ÷ 6) num "modo lunar", criar um obstáculo novo desenhando-o em `OBSTACLES`, ou mostrar a velocidade atual no placar.
 
+### `smart audio` — áudio do YouTube em MP3
+
+```fish
+smart audio                  # pergunta tudo, passo a passo
+smart audio <link>           # já começa com o link
+smart audio history          # últimos downloads
+smart audio help
+```
+
+Baixa o áudio de um vídeo ou de uma playlist do YouTube e salva em **MP3 a 320 kbps** na pasta **Música** (`~/Música`; se ela não existir, ele pergunta se cria). Para uso pessoal: seus vídeos, conteúdo livre ou o que você tem direito de baixar.
+
+**Vídeo: um trecho**
+
+```
+smart audio — áudio do YouTube em MP3 (Ctrl+C cancela)
+
+Link do vídeo ou da playlist: https://www.youtube.com/watch?v=...&t=83
+Lendo o vídeo…
+
+  Banda X - Música ao Vivo
+  Banda X  ·  duração 4:00
+É esse o vídeo? [S/n]:
+O link começa em 1:23: sugerido como início.
+Formato: m:ss ou h:mm:ss (ex.: 1:23 ou 1:05:30). Enter = começo/fim do vídeo.
+Início do trecho [1:23]:
+Fim do trecho [4:00]: 2:45
+  Duração do trecho: 1:22
+Aplicar fade (2 s no começo e no fim)? [S/n]:
+Nome do arquivo [Banda X - Música ao Vivo]:
+
+Baixando só o trecho 1:23 → 2:45…
+Convertendo para MP3 (volume padrão, fade, capa e tags)…
+
+✓ Pronto! 1:22,1 · 3,2 MB
+  /home/tiago/Música/Banda X - Música ao Vivo.mp3
+```
+
+(Exemplo de um teste.) O que está entre colchetes é a resposta padrão: **Enter** aceita.
+
+> **Testes (10/12/2026):** download real no notebook (Debian 13) com uma playlist de 11 vídeos (cerca de 41 horas de áudio): baixou tudo sem erro. A conversão (320 kbps, −14 LUFS, fade, capa e tags), os capítulos, os erros e o histórico também foram conferidos com um yt-dlp simulado.
+
+| Pergunta | Como responder |
+| --- | --- |
+| Início / fim | `m:ss` (`1:23`), `h:mm:ss` (`1:05:30`) ou com décimos (`1:23.5`). Enter = começo ou fim do vídeo. Ele confere se o fim é depois do início e se cabe no vídeo |
+| Capítulo | Se o vídeo tem capítulos, aparece a lista: digite o número e ele usa o início e o fim do capítulo. Enter = digitar os tempos |
+| Link com tempo | Copiou o link com `&t=83` (botão "Compartilhar" → "Começar em")? Esse tempo vira o início sugerido |
+| Fade | O volume **sobe aos poucos** no começo e **desce aos poucos** no fim (2 s; em trechos curtos, menos). Evita o corte seco e o "clique" |
+| Nome | Sugere o título do vídeo (com o nome do capítulo, se escolheu um). Se já existir, pergunta se substitui; se não, cria `Nome (2).mp3` |
+
+Só o trecho é baixado (opção `--download-sections` do yt-dlp): um trecho de 1 minuto de um vídeo de 2 horas é rápido.
+
+**Playlist: um MP3 por vídeo**
+
+```
+~/Música/Nome da Playlist/
+├── 01 - Primeira música.mp3
+├── 02 - Segunda música.mp3
+└── 15 - Última música.mp3
+```
+
+- O link é reconhecido sozinho (`/playlist?list=...`). Se for um vídeo aberto **dentro** de uma playlist (`watch?v=...&list=...`), ele pergunta: **1** só o vídeo ou **2** a playlist inteira. Os "Mix" automáticos do YouTube (lista que começa com `RD`) são tratados como vídeo, porque não têm fim.
+- Cada vídeo vem **inteiro**, numerado na ordem da playlist, com **fade**, volume padrão, capa e tags (o álbum é o nome da playlist, e a faixa é `3/15`).
+- Vídeo privado, removido ou bloqueado: avisa e segue para o próximo. No fim, o **resumo** mostra quantos deram certo e a lista dos que falharam, com o motivo.
+- **Rodar de novo** o mesmo link pula as faixas que já existem: serve para completar uma playlist que cresceu ou que parou no meio.
+
+**Em todos os modos**
+
+| Recurso | Como funciona |
+| --- | --- |
+| Qualidade | MP3 a 320 kbps (a máxima do formato), 44,1 kHz |
+| Volume padronizado | Filtro `loudnorm` do ffmpeg em **−14 LUFS**, o mesmo nível usado pelo YouTube e pelo Spotify. Assim todas as músicas tocam com o mesmo volume |
+| Capa | A miniatura do vídeo, embutida no MP3 (aparece no player) |
+| Tags | Título, artista (o canal, sem o "- Topic"), álbum e faixa (na playlist), ano e o link (no comentário) |
+| Histórico | `~/.config/adaos/audio-historico.txt`; veja com `smart audio history` |
+| Checagem inicial | Confere se o yt-dlp, o ffmpeg e o Deno estão instalados e diz como instalar o que faltar |
+| Erros em português | Vídeo privado, com restrição de idade, só para membros, sem internet, link inválido, YouTube recusou (403)… cada um com o que fazer |
+| Por baixo | No fim, mostra os comandos `yt-dlp` e `ffmpeg` de verdade, para você aprender e rodar na mão |
+| Arquivo seguro | O MP3 é gravado como `.Nome.parcial.mp3` e só no fim ganha o nome certo: um Ctrl+C nunca deixa um arquivo pela metade |
+
+**As peças (instaladas pelo `instalar.sh`)**
+
+| Peça | Para quê | Instalação | Atualização |
+| --- | --- | --- | --- |
+| **yt-dlp** | Baixa do YouTube | `pipx install "yt-dlp[default]"` (o `[default]` traz o `yt-dlp-ejs`) | `smart update tools` |
+| **Deno** | Desde a versão 2025.11.12, o yt-dlp precisa de um programa de JavaScript para resolver os "desafios" do YouTube; o Deno é o recomendado e é usado sozinho | binário oficial do GitHub em `~/.local/bin/deno` | `smart update tools` (`deno upgrade`) |
+| **ffmpeg** | Corta, converte, normaliza, faz o fade e embute a capa | `sudo apt install ffmpeg` | `smart update system` |
+
+Por que o yt-dlp pelo **pipx** e não pelo apt? O YouTube muda com frequência, e o yt-dlp lança correções quase toda semana. O do apt do Debian fica meses atrás; o do pipx atualiza na hora. O pipx coloca o programa num ambiente Python isolado (não mistura com os seus projetos) e o atalho em `~/.local/bin/yt-dlp`.
+
+**Por dentro** (arquivo `~/.local/bin/adaos-audio`, separado do `adaos-smart`; abra com `code ~/.local/bin/adaos-audio`):
+
+| Função | O que faz |
+| --- | --- |
+| `parse_time()` | `"1:05:30"` → `3930.0` segundos: cada parte vale 60 vezes a seguinte (`segundos = segundos × 60 + parte`) |
+| `fmt_time()` | O contrário: `3930` → `"1:05:30"`, com `divmod` |
+| `link_time()` | Lê o `t=` do link (`83`, `83s`, `1m23s`) com `urllib.parse` e uma expressão regular |
+| `link_kind()` | Decide se o link é `video`, `playlist` ou `ambos` |
+| `ytdlp_info()` | Roda `yt-dlp -J` (JSON) e transforma a resposta em dicionário: título, canal, duração, capítulos |
+| `ytdlp_download()` | Baixa o melhor áudio, a capa e um `.info.json` para uma pasta temporária (`tempfile.TemporaryDirectory`, apagada sozinha no fim) |
+| `audio_filter()` | Monta os filtros do ffmpeg: `loudnorm` e depois `afade` (o fade vem depois, para o `loudnorm` não desfazê-lo) |
+| `encode_mp3()` | Roda o ffmpeg: filtros, 320 kbps, capa como `attached_pic` e as tags com `-metadata` |
+| `explain_error()` | Lista de expressões regulares → mensagem em português (como o `analyze_risk()` do `adaos-smart`) |
+| `video_mode()` / `playlist_mode()` | Os dois fluxos de perguntas |
+| `BITRATE`, `FADE_SECONDS`, `LOUDNESS` | Constantes no topo do arquivo: mude e veja a diferença |
+
+Ideias para praticar Python: perguntar a duração do fade, criar a opção `--sem-fade`, ou salvar também em `.opus` (menor, com a mesma qualidade).
+
 ### Apelidos (aliases)
 
 | Você digita | O que roda |
@@ -1126,6 +1244,11 @@ Fonte: **JetBrains Mono 11**.
 | No `smart pure` aparecem linhas começando com `+` | Você digitou `set -x` (jeito do Fish de criar variável). No Bash, isso liga o modo de depuração. Desligue com `set +x` e use `export NOME=valor` |
 | No `smart pure`, o ↑ não mostra meus comandos de sempre | É de propósito: o treino tem histórico próprio (`~/.config/adaos/pure_history`) |
 | `smart update` mostra **✗ Exemplos do tldr: falhou** | O tealdeer do Debian 12 (versão 1.5.0) baixa os exemplos de um endereço antigo, que o projeto tldr-pages desativou. Corrigido no kit v2.2: o `smart update` instala o tealdeer novo (≥ 1.7.3) do GitHub em `~/.local/bin/tldr` e atualiza os exemplos. Confira com `tldr --version` |
+| `smart audio`: "falta o yt-dlp" ou "falta o ffmpeg" | Rode o instalador de novo (`bash instalar.sh`) ou instale na mão: `sudo apt install ffmpeg pipx`, `pipx ensurepath` e `pipx install "yt-dlp[default]"`. Depois, feche e abra o terminal |
+| `smart audio`: "o YouTube recusou o download" ou "verificação anti-robô" | Quase sempre é o yt-dlp desatualizado: `smart update tools`. Se continuar, espere algumas horas (o YouTube às vezes bloqueia por excesso de downloads) |
+| `smart audio`: "falta o Deno" | `bash instalar.sh` de novo. Confira com `deno --version` |
+| `smart audio`: o trecho começa um pouco antes ou depois | O corte do yt-dlp é preciso em quase todos os vídeos; se errar por fração de segundo, ajuste o tempo com décimos (`1:23.4`) |
+| `smart audio`: a playlist parou no meio | Rode o mesmo comando de novo: o que já foi baixado é pulado |
 | Quero voltar ao Bash por um momento | Digite `bash`; para voltar ao Fish, `exit` |
 
 Para ver erros do Fish ao abrir: `fish --debug=config`.
@@ -1182,6 +1305,7 @@ Depois de editar, abra um terminal novo para testar. Para editar o kit e reinsta
 
 | Versão | O que mudou |
 | --- | --- |
+| v3.14 (10/12/2026) | Comando `smart audio` (arquivo `adaos-audio`): áudio do YouTube em MP3 320 kbps; vídeo com corte por tempo, capítulo ou `&t=` do link, fade opcional; playlist com um MP3 por vídeo, numerado, numa subpasta, com fade, pulando o que já existe; volume padronizado (−14 LUFS), capa, tags, histórico e erros em português. `smart update tools` atualiza o yt-dlp (pipx) e o Deno. O instalador instala ffmpeg, pipx, yt-dlp e Deno |
 | v3.13 (16/11/2026) | `smart dino`: sons de verdade (pulo, ponto e batida), gerados pelo próprio jogo e tocados por `pw-play`/`paplay`/`aplay`, em vez do bipe do terminal (que vem desligado no Xfce); a escolha do `m` fica salva; aviso se não houver programa de áudio |
 | v3.12 (16/11/2026) | Peso da IA local explicado no README e na documentação (tabela RAM × modelo); o instalador lê a RAM, recomenda o modelo (`1.5b`, `3b` ou nenhum abaixo de 4 GB) e avisa antes de instalar |
 | v3.11 (16/11/2026) | O instalador desliga as teclas de acesso aos menus do terminal (`ShortcutsNoMnemonics`), para o Alt+A e o Alt+E chegarem ao AdaShell em vez de abrir os menus Arquivo/Editar |
